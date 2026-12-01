@@ -1,48 +1,121 @@
-# Laravel Web Installer
+# Laravel Installer
 
-[![Laravel Web Installer](https://github.com/rashidlaasri/LaravelInstaller/assets/36804104/5fea5ade-7c97-43bb-b6a9-89cd8d2a0bdf)](https://github.com/wikigods/LaravelInstaller)
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/wikigods/laravel-installer.svg?style=flat-square)](https://packagist.org/packages/wikigods/laravel-installer)
+[![Software License](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE.md)
+[![Tests](https://img.shields.io/github/actions/workflow/status/wikigods/LaravelInstaller/tests.yml?branch=master&label=tests&style=flat-square)](https://github.com/wikigods/LaravelInstaller/actions/workflows/tests.yml)
+[![Total Downloads](https://img.shields.io/packagist/dt/wikigods/laravel-installer.svg?style=flat-square)](https://packagist.org/packages/wikigods/laravel-installer)
 
-A simple web-based installer for Laravel applications.
+> **Créditos.** Este paquete es un fork reescrito de
+> [LaravelInstaller](https://github.com/rashidlaasri/LaravelInstaller), creado por
+> **[Rachid Laasri](https://github.com/rashidlaasri)** y **[Jeremy Kenedy](https://github.com/jeremykenedy)**,
+> con el trabajo de [sus colaboradores](https://github.com/rashidlaasri/LaravelInstaller/graphs/contributors).
+> La idea, el flujo del asistente, el diseño y las traducciones vienen de su proyecto.
+> Esta versión lo actualiza a Laravel 10–13 y corrige sus fallos y problemas de seguridad.
 
-This is the Wikigods-maintained fork of the original [LaravelInstaller by Rachid Laasri and Jeremy Kenedy](https://github.com/rashidlaasri/LaravelInstaller). It continues their work with gratitude to the original authors and the [contributors to the upstream project](https://github.com/rashidlaasri/LaravelInstaller/graphs/contributors).
+| **Laravel** | **PHP** | **laravel-installer** |
+|---|---|---|
+| 10.x – 13.x | 8.3+ | ^1.0 |
 
-The Composer package is `wikigods/laravel-installer`, and the PHP namespace is `Wikigods\LaravelInstaller`.
+> Laravel 10 y 11 ya no reciben parches de seguridad: se soportan para facilitar la
+> transición, pero se recomienda Laravel 12 o 13.
 
-## Installation
+[![Laravel Web Installer](https://github.com/rashidlaasri/LaravelInstaller/assets/36804104/5fea5ade-7c97-43bb-b6a9-89cd8d2a0bdf)](https://wikigods.github.io/LaravelInstaller/)
+
+Instalador web para aplicaciones Laravel. Guía a quien instala la aplicación paso a paso,
+sin consola:
+
+1. Bienvenida
+2. Requisitos del servidor (versión de PHP, extensiones, módulos de Apache)
+3. Permisos de carpetas
+4. Configuración del `.env` (asistente con formulario o editor de texto)
+5. Migraciones y seeders
+6. Final: genera la `APP_KEY` y marca la aplicación como instalada
+
+Incluye también un **actualizador** web (`/update`) que ejecuta las migraciones pendientes.
+
+## Instalación
 
 ```bash
 composer require wikigods/laravel-installer
 ```
 
-If your application currently requires `rachidlaasri/laravel-installer`, remove that package and require the new package name:
+El service provider se registra solo. Abre `https://tu-app.test/install`.
+
+No hace falta publicar nada. Si quieres modificar la configuración, las vistas, las
+traducciones o los assets:
+
+```bash
+php artisan vendor:publish --tag=installer-config
+php artisan vendor:publish --tag=installer-views
+php artisan vendor:publish --tag=installer-translations
+php artisan vendor:publish --tag=installer-assets
+```
+
+## Seguridad
+
+En un servidor público, protege el instalador con un token:
+
+```dotenv
+INSTALLER_TOKEN=un-valor-largo-y-aleatorio
+```
+
+y abre `https://tu-app.test/install?token=un-valor-largo-y-aleatorio`.
+
+Lee la [página de seguridad](https://wikigods.github.io/LaravelInstaller/v1/seguridad.html):
+lista los fallos de seguridad corregidos respecto al paquete original y cómo desplegar el
+instalador sin riesgos. Para reportar una vulnerabilidad, mira [SECURITY.md](SECURITY.md).
+
+## Actualizador
+
+Desactivado por defecto. Actívalo en el `.env`:
+
+```dotenv
+INSTALLER_UPDATER_ENABLED=true
+```
+
+Exige un usuario autenticado con el Gate configurado en `installer.updaterPermission`
+(por defecto `p_admin.installer-updates.index`):
+
+```php
+use Illuminate\Support\Facades\Gate;
+
+Gate::define('p_admin.installer-updates.index', fn ($user) => $user->is_admin);
+```
+
+## Documentación
+
+Toda la documentación está en **https://wikigods.github.io/LaravelInstaller/**:
+configuración, variables de entorno propias, eventos, vistas y traducciones,
+`nwidart/laravel-modules` y cómo migrar desde `rachidlaasri/laravel-installer`.
+
+## Migrar desde `rachidlaasri/laravel-installer`
 
 ```bash
 composer remove rachidlaasri/laravel-installer
 composer require wikigods/laravel-installer
 ```
 
-If your application refers directly to package classes, update imports from `RachidLaasri\LaravelInstaller` to `Wikigods\LaravelInstaller`.
+Cambia los `use RachidLaasri\LaravelInstaller\...` por `Wikigods\LaravelInstaller\...` y
+revisa la [guía de migración](https://wikigods.github.io/LaravelInstaller/v1/avanzado/migrar-desde-rachidlaasri.html).
 
-## Updater authorization
+## Tests
 
-The web updater requires an authenticated user and the Laravel Gate ability configured as `updaterPermission`. The default ability is `p_admin.installer-updates.index`.
-
-Publish the package configuration and change `updaterPermission` in `config/installer.php` if your application uses a different Gate ability. Define that ability in your application, for example in `App\Providers\AppServiceProvider`:
-
-```php
-use Illuminate\Support\Facades\Gate;
-
-public function boot(): void
-{
-    Gate::define('p_admin.installer-updates.index', function ($user) {
-        return (bool) $user->is_admin;
-    });
-}
+```bash
+composer test
 ```
 
-The `is_admin` check is only an example; use a field or authorization rule that exists in your application. The package does not add a roles system. The first installation happens before application users can authenticate, so protect `/install` at the web server or run the installation in a controlled environment.
+## Changelog
 
-## nwidart/laravel-modules
+Los cambios de cada versión están en el [CHANGELOG](CHANGELOG.md).
 
-When `nwidart/laravel-modules` is installed with migration auto-discovery enabled, the installer and updater include migration paths registered by enabled modules. The update overview counts only module and application migrations that have not run yet. Migration execution continues through Laravel's standard `migrate` command, which the Modules service provider extends with enabled module paths.
+## Créditos
 
+- [Rachid Laasri](https://github.com/rashidlaasri): autor original
+- [Jeremy Kenedy](https://github.com/jeremykenedy): autor original
+- [Colaboradores del proyecto original](https://github.com/rashidlaasri/LaravelInstaller/graphs/contributors)
+- [Wikigods](https://github.com/wikigods): mantenimiento y reescritura 1.x
+- [Todos los colaboradores](https://github.com/wikigods/LaravelInstaller/graphs/contributors)
+
+## Licencia
+
+Licencia MIT. Se mantiene el aviso de copyright de los autores originales. Mira [LICENSE.md](LICENSE.md).
